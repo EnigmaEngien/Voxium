@@ -1,0 +1,1023 @@
+<!DOCTYPE html>
+<html lang="en" class="dark" style="color-scheme: dark;">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#060607">
+    <title>Overview - MCS Dashboard</title>
+    <meta name="description" content="Monitor the status of your own Minecraft servers using our free dashboard.">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><polygon points='16,2 29,9 16,16 3,9' fill='%236ebd44'/><polygon points='3,9 16,16 16,29 3,22' fill='%238c5a32'/><polygon points='29,9 16,16 16,29 29,22' fill='%236e4423'/></svg>" type="image/svg+xml">
+
+    <!-- Tailwind CSS via CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+            --background: 13 13 15;          /* #0d0d0f main bubble */
+            --foreground: 248 250 252;       /* #f8fafc */
+            --card: 18 18 20;                /* #121214 */
+            --card-inner: 20 21 23;          /* #141517 */
+            --muted: 34 35 39;               /* #222327 */
+            --muted-foreground: 142 145 156; /* #8e919c */
+            --border: 31 32 35;              /* #1f2023 */
+            --border-inner: 38 39 43;        /* #26272b */
+            --purple: 168 85 247;            /* #a855f7 */
+            --purple-btn: 168 85 247;        /* #a855f7 */
+            --success: 34 197 94;            /* #22c55e */
+            --success-text: 52 211 153;      /* #34d399 */
+            --sidebar-background: 6 6 7;     /* #060607 seamless */
+            --sidebar-border: 27 28 31;      /* #1b1c1f */
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        html, body {
+            height: 100%;
+            font-family: var(--font-sans);
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            overflow: hidden;
+        }
+
+        body {
+            background-color: #060607;
+            color: rgb(var(--foreground));
+            font-size: 14.5px;
+        }
+
+        .font-mono { font-family: var(--font-mono); }
+        .bg-background { background-color: rgb(var(--background)); }
+        .bg-card { background-color: rgb(var(--card)); }
+        .bg-sidebar { background-color: rgb(var(--sidebar-background)); }
+        .bg-muted { background-color: rgb(var(--muted)); }
+        .text-foreground { color: rgb(var(--foreground)); }
+        .text-muted-foreground { color: rgb(var(--muted-foreground)); }
+        .text-success { color: rgb(var(--success-text)); }
+        .bg-success { background-color: rgb(var(--success)); }
+        .border-border { border-color: rgb(var(--border)); }
+        .border-sidebar-border { border-color: rgb(var(--sidebar-border)); }
+
+        .uptime-bar { transition: opacity 0.15s; }
+        .group\/bar:hover .uptime-bar { opacity: 0.75; }
+
+        .view-section { display: none; }
+        .view-section.active { display: block; }
+
+        /* Active tab icon uses the exact Create Server purple */
+        .nav-btn[data-active="true"] > svg {
+            color: #a855f7 !important;
+        }
+
+        /* Flat Sidebar with smooth complete-hide transition */
+        #sidebar {
+            width: 260px;
+            transition: width 240ms cubic-bezier(0.4, 0, 0.2, 1),
+                        opacity 200ms ease,
+                        border-color 200ms ease;
+            overflow: hidden;
+        }
+
+        #sidebar-inner {
+            width: 260px;
+            min-width: 260px;
+        }
+
+        body.sidebar-collapsed #sidebar {
+            width: 0px;
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        /* Custom subtle scrollbar for inner main scroll area */
+        .main-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+        .main-scroll::-webkit-scrollbar-track { background: transparent; }
+        .main-scroll::-webkit-scrollbar-thumb { background: #27282c; border-radius: 9999px; }
+
+        /* ============================================================
+           SUBTLE GLASSY RIM / FROSTED EDGE (reduced ~1/3)
+           ============================================================ */
+
+        main.glass-frame {
+            background:
+                linear-gradient(180deg, rgba(255,255,255,0.02) 0%, rgba(255,255,255,0.004) 140px),
+                rgba(13, 13, 15, 0.88);
+            border-color: rgba(255, 255, 255, 0.055);
+            box-shadow:
+                inset 0 1px 0 0 rgba(255, 255, 255, 0.04),
+                0 12px 36px -14px rgba(0, 0, 0, 0.65);
+            backdrop-filter: blur(14px) saturate(115%);
+            -webkit-backdrop-filter: blur(14px) saturate(115%);
+        }
+
+        main .rounded-2xl.bg-card.border-border {
+            background:
+                linear-gradient(180deg, rgba(255,255,255,0.022) 0%, rgba(255,255,255,0.005) 100%),
+                rgba(18, 18, 20, 0.86);
+            border-color: rgba(255, 255, 255, 0.05);
+            box-shadow:
+                inset 0 1px 0 0 rgba(255, 255, 255, 0.038),
+                0 1px 3px rgba(0, 0, 0, 0.25);
+            backdrop-filter: blur(10px) saturate(110%);
+            -webkit-backdrop-filter: blur(10px) saturate(110%);
+        }
+
+        main .rounded-2xl.bg-\[\#141517\] {
+            background:
+                linear-gradient(180deg, rgba(255,255,255,0.02) 0%, rgba(255,255,255,0.004) 100%),
+                rgba(20, 21, 23, 0.88);
+            border-color: rgba(255, 255, 255, 0.045);
+            box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.032);
+        }
+
+        #account-menu-trigger {
+            background:
+                linear-gradient(180deg, rgba(255,255,255,0.022) 0%, rgba(255,255,255,0.004) 100%),
+                rgba(20, 20, 22, 0.86);
+            border-color: rgba(255, 255, 255, 0.05);
+            box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.035);
+        }
+
+        #nav-indicator {
+            background:
+                linear-gradient(180deg, rgba(255,255,255,0.035) 0%, rgba(255,255,255,0.01) 100%),
+                rgba(28, 29, 32, 0.92);
+        }
+
+        #account-dropdown {
+            background:
+                linear-gradient(180deg, rgba(255,255,255,0.025) 0%, rgba(255,255,255,0.006) 100%),
+                rgba(20, 20, 22, 0.92);
+            border-color: rgba(255, 255, 255, 0.055);
+            box-shadow:
+                inset 0 1px 0 0 rgba(255, 255, 255, 0.04),
+                0 18px 40px -12px rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(16px) saturate(120%);
+            -webkit-backdrop-filter: blur(16px) saturate(120%);
+        }
+    </style>
+</head>
+<body class="antialiased">
+
+    <!-- FULL-HEIGHT APP WRAPPER -->
+    <div class="flex h-screen w-screen overflow-hidden bg-[#060607]">
+
+        <!-- LEFT SIDEBAR -->
+        <aside id="sidebar" class="h-full shrink-0 flex flex-col justify-between bg-[#060607] select-none">
+            <div id="sidebar-inner" class="flex flex-col justify-between h-full">
+                <div>
+                    <!-- Brand Header -->
+                    <div class="px-3.5 pt-5">
+                        <div class="flex items-center gap-3 px-1.5 pb-4 border-b border-[#18191c] mb-3">
+                            <svg viewBox="0 0 32 32" width="40" height="40" fill="none" xmlns="http://www.w3.org/2000/svg" class="shrink-0">
+                                <polygon points="16,2 29,9 16,16 3,9" fill="#6ebd44"/>
+                                <polygon points="3,9 16,16 16,29 3,22" fill="#8c5a32"/>
+                                <polygon points="3,9 16,16 16,19.5 3,12.5" fill="#5da638"/>
+                                <polygon points="29,9 16,16 16,29 29,22" fill="#6e4423"/>
+                                <polygon points="29,9 16,16 16,19.5 29,12.5" fill="#4c8c2b"/>
+                                <rect x="6" y="14" width="2" height="2" fill="#70451f" opacity="0.6"/>
+                                <rect x="10" y="18" width="2.5" height="2" fill="#a36c40" opacity="0.5"/>
+                                <rect x="7" y="21" width="2" height="2" fill="#5a3617" opacity="0.6"/>
+                                <rect x="19" y="17" width="2.5" height="2" fill="#523116" opacity="0.6"/>
+                                <rect x="23" y="15" width="2" height="2" fill="#85542c" opacity="0.5"/>
+                                <rect x="20" y="22" width="2" height="2" fill="#8a5830" opacity="0.5"/>
+                                <rect x="14" y="7" width="3" height="2" fill="#84d656" opacity="0.7"/>
+                                <rect x="9" y="9" width="2" height="1.5" fill="#539430" opacity="0.6"/>
+                            </svg>
+                            <div class="flex flex-col">
+                                <span class="font-bold tracking-tight text-[15.5px] text-white leading-tight">mcstatus.io</span>
+                                <span class="text-[12.5px] text-muted-foreground mt-0.5">Dashboard</span>
+                            </div>
+                        </div>
+
+                        <!-- Navigation Menu -->
+                        <div class="relative">
+                            <span id="nav-indicator" class="pointer-events-none absolute left-0 top-0 w-full h-[34px] rounded-full ring-1 ring-[#27282c] transition-all duration-200 ease-out" style="transform: translateY(0px);" aria-hidden="true"></span>
+
+                            <nav class="relative flex flex-col gap-0.5" id="sidebar-menu">
+                                <button data-tab="overview" data-active="true" class="nav-btn flex w-full items-center gap-2.5 h-[34px] rounded-full px-3 text-[13.5px] font-medium text-muted-foreground transition-colors hover:text-white data-[active=true]:text-white">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-layout-dashboard size-4 shrink-0"><rect width="7" height="9" x="3" y="3" rx="1"></rect><rect width="7" height="5" x="14" y="3" rx="1"></rect><rect width="7" height="9" x="14" y="12" rx="1"></rect><rect width="7" height="5" x="3" y="16" rx="1"></rect></svg>
+                                    <span>Overview</span>
+                                </button>
+
+                                <button data-tab="servers" data-active="false" class="nav-btn flex w-full items-center gap-2.5 h-[34px] rounded-full px-3 text-[13.5px] font-medium text-muted-foreground transition-colors hover:text-white data-[active=true]:text-white">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-server size-4 shrink-0"><rect width="20" height="8" x="2" y="2" rx="2" ry="2"></rect><rect width="20" height="8" x="2" y="14" rx="2" ry="2"></rect><line x1="6" x2="6.01" y1="6" y2="6"></line><line x1="6" x2="6.01" y1="18" y2="18"></line></svg>
+                                    <span>Servers</span>
+                                </button>
+
+                                <button data-tab="incidents" data-active="false" class="nav-btn flex w-full items-center gap-2.5 h-[34px] rounded-full px-3 text-[13.5px] font-medium text-muted-foreground transition-colors hover:text-white data-[active=true]:text-white">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-unplug size-4 shrink-0"><path d="m19 5 3-3"></path><path d="m2 22 3-3"></path><path d="M6.3 20.3a2.4 2.4 0 0 0 3.4 0L12 18l-6-6-2.3 2.3a2.4 2.4 0 0 0 0 3.4Z"></path><path d="M7.5 13.5 10 11"></path><path d="M10.5 16.5 13 14"></path><path d="m12 6 6 6 2.3-2.3a2.4 2.4 0 0 0 0-3.4l-2.6-2.6a2.4 2.4 0 0 0-3.4 0Z"></path></svg>
+                                    <span>Incidents</span>
+                                </button>
+
+                                <button data-tab="status-pages" data-active="false" class="nav-btn flex w-full items-center gap-2.5 h-[34px] rounded-full px-3 text-[13.5px] font-medium text-muted-foreground transition-colors hover:text-white data-[active=true]:text-white">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-file size-4 shrink-0"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"></path><path d="M14 2v5a1 1 0 0 0 1 1h5"></path></svg>
+                                    <span>Status Pages</span>
+                                </button>
+
+                                <button data-tab="events" data-active="false" class="nav-btn flex w-full items-center gap-2.5 h-[34px] rounded-full px-3 text-[13.5px] font-medium text-muted-foreground transition-colors hover:text-white data-[active=true]:text-white">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-arrow-up-down size-4 shrink-0"><path d="m21 16-4 4-4-4"></path><path d="M17 20V4"></path><path d="m3 8 4-4 4 4"></path><path d="M7 4v16"></path></svg>
+                                    <span>Events</span>
+                                </button>
+                            </nav>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Sidebar Footer (User Card) -->
+                <div class="p-3.5 relative">
+                    <button id="account-menu-trigger" aria-expanded="false" class="flex w-full items-center gap-3 h-[62px] rounded-xl border border-[#1e1f22] px-3 transition-colors text-left" type="button">
+                        <img alt="Minecraft head" width="36" height="36" class="rounded-md shrink-0 [image-rendering:pixelated] size-9" src="https://api.mineatar.io/head/2ee267a3c856473e82ac9ddc6b891584?square=true" onerror="this.src='data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 8 8%22 shape-rendering=%22crispEdges%22%3E%3Crect width=%228%22 height=%228%22 fill=%22%231a1a1a%22/%3E%3Crect x=%221%22 y=%221%22 width=%226%22 height=%222%22 fill=%22%23b91c1c%22/%3E%3Crect x=%222%22 y=%223%22 width=%224%22 height=%224%22 fill=%22%23d4a373%22/%3E%3Crect x=%222%22 y=%224%22 width=%221%22 height=%221%22 fill=%22%23111%22/%3E%3Crect x=%225%22 y=%224%22 width=%221%22 height=%221%22 fill=%22%23111%22/%3E%3C/svg%3E'">
+                        <div class="flex-1 min-w-0 leading-tight">
+                            <div class="text-[14.5px] font-semibold text-white truncate">Mafl</div>
+                            <div class="text-[12.5px] text-muted-foreground truncate mt-1">martflam24@gmail.com</div>
+                        </div>
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-ellipsis size-[18px] text-muted-foreground shrink-0"><circle cx="12" cy="12" r="1"></circle><circle cx="19" cy="12" r="1"></circle><circle cx="5" cy="12" r="1"></circle></svg>
+                    </button>
+                </div>
+            </div>
+        </aside>
+
+        <!-- PROFILE DROPDOWN POPOVER -->
+        <div id="account-dropdown" class="fixed left-[250px] bottom-[16px] z-50 w-[280px] rounded-xl border border-[#242529] shadow-2xl py-2 hidden">
+            <div class="flex items-center gap-3 px-3.5 py-3 border-b border-[#222327]">
+                <img alt="Minecraft head" width="36" height="36" class="rounded-md shrink-0 [image-rendering:pixelated] size-9" src="https://api.mineatar.io/head/2ee267a3c856473e82ac9ddc6b891584?square=true" onerror="this.src='data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 8 8%22 shape-rendering=%22crispEdges%22%3E%3Crect width=%228%22 height=%228%22 fill=%22%231a1a1a%22/%3E%3Crect x=%221%22 y=%221%22 width=%226%22 height=%222%22 fill=%22%23b91c1c%22/%3E%3Crect x=%222%22 y=%223%22 width=%224%22 height=%224%22 fill=%22%23d4a373%22/%3E%3Crect x=%222%22 y=%224%22 width=%221%22 height=%221%22 fill=%22%23111%22/%3E%3Crect x=%225%22 y=%224%22 width=%221%22 height=%221%22 fill=%22%23111%22/%3E%3C/svg%3E'">
+                <div class="min-w-0 leading-tight">
+                    <div class="text-[14px] font-semibold text-white truncate">Mafl</div>
+                    <div class="text-[12.5px] text-muted-foreground truncate mt-1">martflam24@gmail.com</div>
+                </div>
+            </div>
+
+            <div class="p-2 flex flex-col gap-0.5 text-[14px]">
+                <button data-account-nav="account" class="flex w-full items-center gap-3 px-3 py-2.5 rounded-lg text-white hover:bg-[#1f2024] transition-colors text-left">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-user size-[18px] text-muted-foreground"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+                    <span class="font-medium">Account</span>
+                </button>
+
+                <button data-account-nav="security" class="flex w-full items-center gap-3 px-3 py-2.5 rounded-lg text-white hover:bg-[#1f2024] transition-colors text-left">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-lock size-[18px] text-muted-foreground"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+                    <span class="font-medium">Security</span>
+                </button>
+
+                <button data-account-nav="billing" class="flex w-full items-center gap-3 px-3 py-2.5 rounded-lg text-white hover:bg-[#1f2024] transition-colors text-left">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-credit-card size-[18px] text-muted-foreground"><rect width="20" height="14" x="2" y="5" rx="2"></rect><line x1="2" x2="22" y1="10" y2="10"></line></svg>
+                    <span class="font-medium">Billing</span>
+                </button>
+
+                <button id="logout-btn" class="flex w-full items-center gap-3 px-3 py-2.5 rounded-lg text-[#f87171] hover:bg-[#221618] transition-colors text-left">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-log-out size-[18px]"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" x2="9" y1="12" y2="12"></line></svg>
+                    <span class="font-medium">Log out</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- MAIN CONTENT BUBBLE (outer padding reduced to ~1/3 smaller) -->
+        <div class="flex-1 h-full min-w-0 p-[5px]">
+            <main class="glass-frame flex h-full w-full flex-col rounded-2xl border border-[#1f2023] overflow-hidden">
+
+                <!-- Sticky Top Header inside rounded container -->
+                <header class="shrink-0 flex items-center h-[60px] bg-transparent">
+                    <div class="flex items-center w-full h-full px-7 gap-4">
+                        <button id="sidebar-toggle" class="inline-flex shrink-0 items-center justify-center rounded-lg size-9 text-muted-foreground hover:text-white hover:bg-muted/50 transition-colors" aria-label="Toggle Sidebar" title="Toggle Sidebar">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-panel-left size-5"><rect width="18" height="18" x="3" y="3" rx="2"></rect><path d="M9 3v18"></path></svg>
+                        </button>
+
+                        <div class="w-px h-5 bg-border"></div>
+
+                        <div id="breadcrumb-container" class="flex items-center gap-2 text-[14px] font-medium text-white">
+                            <span>Overview</span>
+                        </div>
+
+                        <div class="flex items-center gap-3 ml-auto">
+                            <button type="button" class="hidden h-9 items-center gap-2 rounded-full border border-[#242529] bg-[#121214] px-4 text-[13px] font-medium text-muted-foreground transition-colors hover:border-[#33343a] hover:text-white sm:flex">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-message-circle size-4 shrink-0"><path d="M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719"></path></svg>
+                                <span>Feedback</span>
+                            </button>
+
+                            <button class="inline-flex shrink-0 items-center justify-center rounded-lg size-9 text-muted-foreground hover:text-white transition-colors" title="Theme">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-sun size-5"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2"></path><path d="M12 20v2"></path><path d="m4.93 4.93 1.41 1.41"></path><path d="m17.66 17.66 1.41 1.41"></path><path d="M2 12h2"></path><path d="M20 12h2"></path><path d="m6.34 17.66-1.41 1.41"></path><path d="m19.07 4.93-1.41 1.41"></path></svg>
+                            </button>
+                        </div>
+                    </div>
+                </header>
+
+                <!-- Inner Scrollable Area -->
+                <div class="main-scroll flex-1 overflow-y-auto">
+                    <div class="w-full max-w-[1180px] mx-auto px-8 pt-6 pb-16">
+
+                        <!-- ========================================================= -->
+                        <!-- 1. OVERVIEW TAB                                           -->
+                        <!-- ========================================================= -->
+                        <section id="view-overview" class="view-section active">
+                            <div class="mb-7">
+                                <h1 class="text-[30px] font-bold tracking-tight text-white leading-tight">Overview</h1>
+                                <p class="text-[15px] text-muted-foreground mt-1.5">How all of your servers are doing, with their players, recent events and status pages.</p>
+                            </div>
+
+                            <!-- 4 Stat Cards (vertical padding halved) -->
+                            <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 mb-6">
+                                <div class="flex flex-col rounded-2xl bg-card border border-border px-5 py-2.5">
+                                    <div class="flex items-center gap-2 text-[13px] font-medium text-muted-foreground">
+                                        <span class="rounded-full size-2 shrink-0 bg-success"></span>
+                                        <span>Servers Online</span>
+                                    </div>
+                                    <span class="text-[28px] font-bold tracking-tight text-white mt-1.5 leading-none">1 / 1</span>
+                                    <span class="text-[13px] text-[#6c6f7a] mt-1.5">Every server is online</span>
+                                </div>
+
+                                <div class="flex flex-col rounded-2xl bg-card border border-border px-5 py-2.5">
+                                    <div class="flex items-center gap-2 text-[13px] font-medium text-muted-foreground">
+                                        <span>Players Online</span>
+                                    </div>
+                                    <span class="text-[28px] font-bold tracking-tight text-white mt-1.5 leading-none">0</span>
+                                    <span class="text-[13px] text-[#6c6f7a] mt-1.5">Across 1 online server</span>
+                                </div>
+
+                                <div class="flex flex-col rounded-2xl bg-card border border-border px-5 py-2.5">
+                                    <div class="flex items-center gap-2 text-[13px] font-medium text-muted-foreground">
+                                        <span class="rounded-full size-2 shrink-0 bg-success"></span>
+                                        <span>Overall Uptime</span>
+                                    </div>
+                                    <span class="text-[28px] font-bold tracking-tight text-white mt-1.5 leading-none">100.000%</span>
+                                    <span class="text-[13px] text-[#6c6f7a] mt-1.5">Out of 92 checks</span>
+                                </div>
+
+                                <div class="flex flex-col rounded-2xl bg-card border border-border px-5 py-2.5">
+                                    <div class="flex items-center gap-2 text-[13px] font-medium text-muted-foreground">
+                                        <span>Ongoing Incidents</span>
+                                    </div>
+                                    <span class="text-[28px] font-bold tracking-tight text-white mt-1.5 leading-none">0</span>
+                                    <span class="text-[13px] text-[#6c6f7a] mt-1.5">Nothing is offline or slow</span>
+                                </div>
+                            </div>
+
+                            <!-- 2-Column Grid -->
+                            <div class="grid items-start gap-6 xl:grid-cols-5">
+                                <!-- Left Column (3/5) -->
+                                <div class="flex flex-col gap-6 xl:col-span-3">
+                                    <!-- Your Servers -->
+                                    <div class="rounded-2xl bg-card border border-border overflow-hidden">
+                                        <div class="flex items-center justify-between px-5 py-2 border-b border-border">
+                                            <div class="flex items-center gap-3.5">
+                                                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-server size-5 text-muted-foreground shrink-0"><rect width="20" height="8" x="2" y="2" rx="2" ry="2"></rect><rect width="20" height="8" x="2" y="14" rx="2" ry="2"></rect><line x1="6" x2="6.01" y1="6" y2="6"></line><line x1="6" x2="6.01" y1="18" y2="18"></line></svg>
+                                                <div>
+                                                    <h2 class="text-[15px] font-semibold text-white leading-tight">Your Servers</h2>
+                                                    <p class="text-[13px] text-muted-foreground mt-0.5">How each server has done over the last 24 hours.</p>
+                                                </div>
+                                            </div>
+                                            <button data-goto="servers" class="text-[13.5px] font-semibold text-white hover:text-muted-foreground transition-colors">View All</button>
+                                        </div>
+
+                                        <div class="px-5 py-2.5">
+                                            <div class="rounded-2xl bg-[#141517] border border-[#25262a] px-5 py-2.5">
+                                                <div class="flex items-center justify-between gap-3">
+                                                    <div class="flex items-center gap-3.5 min-w-0">
+                                                        <img alt="Create Server" class="size-9 rounded-lg shrink-0 [image-rendering:pixelated]" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Crect width='16' height='16' rx='3' fill='%230d1f24'/%3E%3Crect x='6' y='1' width='4' height='1' fill='%232dd4bf'/%3E%3Crect x='3' y='2' width='10' height='1' fill='%2314b8a6'/%3E%3Crect x='2' y='4' width='12' height='5' fill='%230d9488'/%3E%3Crect x='3' y='9' width='10' height='3' fill='%23115e59'/%3E%3Crect x='4' y='12' width='8' height='2' fill='%230f766e'/%3E%3Crect x='6' y='14' width='4' height='1' fill='%232dd4bf'/%3E%3Crect x='5' y='4' width='2' height='2' fill='%235eead4'/%3E%3Crect x='9' y='4' width='2' height='2' fill='%235eead4'/%3E%3Crect x='7' y='5' width='2' height='3' fill='%23042f2e'/%3E%3Crect x='6' y='6' width='1' height='1' fill='%2399f6e4'/%3E%3Crect x='9' y='6' width='1' height='1' fill='%2399f6e4'/%3E%3Crect x='7' y='8' width='2' height='2' fill='%232dd4bf'/%3E%3Crect x='3' y='7' width='1' height='2' fill='%23134e4a'/%3E%3Crect x='12' y='7' width='1' height='2' fill='%23134e4a'/%3E%3C/svg%3E">
+                                                        <div class="min-w-0">
+                                                            <p class="text-[15px] font-semibold text-white truncate leading-tight">Create Server</p>
+                                                            <p class="font-mono text-[13px] text-muted-foreground truncate mt-0.5">stalling-etiology.tun.ply.gg</p>
+                                                        </div>
+                                                    </div>
+                                                    <span class="inline-flex h-6 items-center gap-1.5 rounded-full border border-success/25 bg-success/10 px-3 text-xs font-semibold text-success shrink-0">
+                                                        <span class="rounded-full size-1.5 bg-success"></span>Online
+                                                    </span>
+                                                </div>
+
+                                                <div class="flex items-end justify-between mt-3 mb-2">
+                                                    <div>
+                                                        <p class="text-[13px] text-muted-foreground">Players</p>
+                                                        <p class="text-[15px] font-semibold text-white mt-0.5">0</p>
+                                                    </div>
+                                                    <div class="text-right">
+                                                        <p class="text-[13px] text-muted-foreground">Uptime (24h)</p>
+                                                        <p class="text-[15px] font-semibold text-success mt-0.5">100.00%</p>
+                                                    </div>
+                                                </div>
+
+                                                <div class="grid grid-cols-24 gap-1.5 h-6" style="grid-template-columns: repeat(24, minmax(0, 1fr));" id="overview-uptime-bars"></div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Players Chart -->
+                                    <div class="rounded-2xl bg-card border border-border overflow-hidden">
+                                        <div class="flex items-center justify-between px-5 py-2 border-b border-border">
+                                            <div class="flex items-center gap-3.5">
+                                                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chart-line size-5 text-muted-foreground shrink-0"><path d="M3 3v16a2 2 0 0 0 2 2h16"></path><path d="m19 9-5 5-4-4-3 3"></path></svg>
+                                                <div>
+                                                    <h2 class="text-[15px] font-semibold text-white leading-tight">Players</h2>
+                                                    <p class="text-[13px] text-muted-foreground mt-0.5">Across all of your servers, every 15 minutes over the last day.</p>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="px-6 py-3">
+                                            <div class="relative h-[300px] w-full">
+                                                <div class="flex items-center gap-3">
+                                                    <span class="text-xs text-muted-foreground w-3 font-mono">1</span>
+                                                    <div class="flex-1 h-px bg-[#1e1f22]"></div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Right Column (2/5) -->
+                                <div class="flex flex-col gap-6 xl:col-span-2">
+                                    <!-- Recent Events -->
+                                    <div class="rounded-2xl bg-card border border-border overflow-hidden">
+                                        <div class="flex items-center justify-between px-5 py-2 border-b border-border">
+                                            <div class="flex items-center gap-3.5">
+                                                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-arrow-up-down size-5 text-muted-foreground shrink-0"><path d="m21 16-4 4-4-4"></path><path d="M17 20V4"></path><path d="m3 8 4-4 4 4"></path><path d="M7 4v16"></path></svg>
+                                                <div>
+                                                    <h2 class="text-[15px] font-semibold text-white leading-tight">Recent Events</h2>
+                                                    <p class="text-[13px] text-muted-foreground mt-0.5">The latest events from your servers.</p>
+                                                </div>
+                                            </div>
+                                            <button data-goto="events" class="text-[13.5px] font-semibold text-white hover:text-muted-foreground transition-colors">View All</button>
+                                        </div>
+                                        <div class="flex items-center justify-between px-5 py-2.5">
+                                            <div class="flex items-center gap-3">
+                                                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-arrow-up size-4 text-success shrink-0"><path d="m5 12 7-7 7 7"></path><path d="M12 19V5"></path></svg>
+                                                <p class="text-[14px] text-muted-foreground">
+                                                    <span class="font-semibold text-white">Create Server</span> came back online
+                                                </p>
+                                            </div>
+                                            <span class="text-[13px] text-muted-foreground shrink-0">4 hours ago</span>
+                                        </div>
+                                    </div>
+
+                                    <!-- Status Pages -->
+                                    <div class="rounded-2xl bg-card border border-border overflow-hidden">
+                                        <div class="flex items-center justify-between px-5 py-2 border-b border-border">
+                                            <div class="flex items-center gap-3.5">
+                                                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-file size-5 text-muted-foreground shrink-0"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"></path><path d="M14 2v5a1 1 0 0 0 1 1h5"></path></svg>
+                                                <div>
+                                                    <h2 class="text-[15px] font-semibold text-white leading-tight">Status Pages</h2>
+                                                    <p class="text-[13px] text-muted-foreground mt-0.5">Your public status pages.</p>
+                                                </div>
+                                            </div>
+                                            <button data-goto="status-pages" class="text-[13.5px] font-semibold text-white hover:text-muted-foreground transition-colors">View All</button>
+                                        </div>
+                                        <div class="flex items-center justify-between px-5 py-2.5">
+                                            <div class="flex items-center gap-3.5 min-w-0">
+                                                <div class="flex items-center justify-center size-9 rounded-lg bg-[#18191c] border border-[#25262a] text-muted-foreground shrink-0">
+                                                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-file size-[18px]"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"></path><path d="M14 2v5a1 1 0 0 0 1 1h5"></path></svg>
+                                                </div>
+                                                <div class="min-w-0">
+                                                    <p class="text-[15px] font-semibold text-white truncate leading-tight">Status</p>
+                                                    <p class="font-mono text-xs text-muted-foreground truncate mt-0.5">s.mcstatus.io/status-6</p>
+                                                </div>
+                                            </div>
+                                            <div class="flex flex-col items-end gap-1.5 shrink-0">
+                                                <span class="inline-flex h-6 items-center gap-1.5 rounded-full border border-success/25 bg-success/10 px-3 text-xs font-semibold text-success">
+                                                    <span class="rounded-full size-1.5 bg-success"></span>All servers online
+                                                </span>
+                                                <span class="text-xs text-muted-foreground">1 server</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </section>
+
+                        <!-- ========================================================= -->
+                        <!-- 2. SERVERS TAB                                            -->
+                        <!-- ========================================================= -->
+                        <section id="view-servers" class="view-section">
+                            <div class="mb-7">
+                                <h1 class="text-[30px] font-bold tracking-tight text-white leading-tight">Servers</h1>
+                                <p class="text-[15px] text-muted-foreground mt-1.5">A list of your servers that are being monitored for uptime.</p>
+                            </div>
+
+                            <div class="rounded-2xl bg-card border border-border overflow-hidden">
+                                <div class="flex flex-wrap items-center justify-between gap-3 px-5 py-2.5">
+                                    <div class="relative flex-1 min-w-[260px] max-w-[440px]">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-search size-4 text-muted-foreground absolute left-3.5 top-1/2 -translate-y-1/2"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg>
+                                        <input id="server-search" type="text" placeholder="Search for servers..." class="w-full h-9 rounded-full bg-[#141517] border border-[#242529] pl-9 pr-4 text-[13px] text-white placeholder:text-muted-foreground focus:outline-none focus:border-[#383a40]">
+                                    </div>
+
+                                    <div class="flex items-center gap-3">
+                                        <div id="server-filter-container" class="relative inline-flex items-center rounded-full bg-[#141517] border border-[#242529] p-0.5 text-[13px]">
+                                            <span id="filter-pill" class="pointer-events-none absolute top-0.5 bottom-0.5 left-0 rounded-full bg-[#222327] transition-all duration-200 ease-out" style="width: 0px; transform: translateX(0px);" aria-hidden="true"></span>
+
+                                            <button data-filter="all" data-active="true" class="filter-btn relative z-10 px-3 py-1.5 rounded-full font-medium text-muted-foreground transition-colors hover:text-white data-[active=true]:text-white">All</button>
+                                            <button data-filter="online" data-active="false" class="filter-btn relative z-10 px-3 py-1.5 rounded-full font-medium text-muted-foreground transition-colors hover:text-white data-[active=true]:text-white">Online</button>
+                                            <button data-filter="offline" data-active="false" class="filter-btn relative z-10 px-3 py-1.5 rounded-full font-medium text-muted-foreground transition-colors hover:text-white data-[active=true]:text-white">Offline</button>
+                                            <button data-filter="paused" data-active="false" class="filter-btn relative z-10 px-3 py-1.5 rounded-full font-medium text-muted-foreground transition-colors hover:text-white data-[active=true]:text-white">Paused</button>
+                                        </div>
+
+                                        <button class="inline-flex items-center gap-1.5 h-9 rounded-full bg-[#a855f7] hover:bg-[#9333ea] px-4 text-[13px] font-semibold text-white transition-colors">
+                                            <span class="text-base leading-none font-bold">+</span>
+                                            <span>Create Server</span>
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <div class="overflow-x-auto">
+                                    <table class="w-full text-left border-collapse min-w-[800px]">
+                                        <thead>
+                                            <tr class="border-t border-b border-border text-xs text-muted-foreground">
+                                                <th class="py-2 pl-6 pr-3 font-medium">Server <span class="text-white ml-0.5">↑</span></th>
+                                                <th class="py-2 px-3 font-medium">Status <span class="opacity-60">⇅</span></th>
+                                                <th class="py-2 px-3 font-medium">Edition <span class="opacity-60">⇅</span></th>
+                                                <th class="py-2 px-3 font-medium">Last 30 Days</th>
+                                                <th class="py-2 px-3 font-medium">Uptime (30d)</th>
+                                                <th class="py-2 px-3 font-medium"><span class="opacity-60">⇅</span> Players</th>
+                                                <th class="py-2 pl-3 pr-6 font-medium"><span class="opacity-60">⇅</span> Last Check</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="servers-table-body" class="divide-y divide-border text-sm">
+                                            <tr class="hover:bg-[#151618] transition-colors">
+                                                <td class="py-2.5 pl-6 pr-3">
+                                                    <div class="flex items-center gap-3.5">
+                                                        <img alt="Create Server" class="size-8 rounded-md shrink-0 [image-rendering:pixelated]" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Crect width='16' height='16' rx='3' fill='%230d1f24'/%3E%3Crect x='6' y='1' width='4' height='1' fill='%232dd4bf'/%3E%3Crect x='3' y='2' width='10' height='1' fill='%2314b8a6'/%3E%3Crect x='2' y='4' width='12' height='5' fill='%230d9488'/%3E%3Crect x='3' y='9' width='10' height='3' fill='%23115e59'/%3E%3Crect x='4' y='12' width='8' height='2' fill='%230f766e'/%3E%3Crect x='6' y='14' width='4' height='1' fill='%232dd4bf'/%3E%3Crect x='5' y='4' width='2' height='2' fill='%235eead4'/%3E%3Crect x='9' y='4' width='2' height='2' fill='%235eead4'/%3E%3Crect x='7' y='5' width='2' height='3' fill='%23042f2e'/%3E%3Crect x='6' y='6' width='1' height='1' fill='%2399f6e4'/%3E%3Crect x='9' y='6' width='1' height='1' fill='%2399f6e4'/%3E%3Crect x='7' y='8' width='2' height='2' fill='%232dd4bf'/%3E%3C/svg%3E">
+                                                        <div>
+                                                            <p class="text-[14.5px] font-semibold text-white leading-tight">Create Server</p>
+                                                            <p class="font-mono text-xs text-muted-foreground mt-0.5">stalling-etiology.tun.ply.gg</p>
+                                                        </div>
+                                                    </div>
+                                                </td>
+                                                <td class="py-2.5 px-3">
+                                                    <span class="inline-flex h-6 items-center gap-1.5 rounded-full border border-success/25 bg-success/10 px-3 text-xs font-semibold text-success">
+                                                        <span class="rounded-full size-1.5 bg-success"></span>Online
+                                                    </span>
+                                                </td>
+                                                <td class="py-2.5 px-3">
+                                                    <span class="inline-flex h-6 items-center rounded-full border border-amber-500/25 bg-amber-500/10 px-3 text-xs font-semibold text-amber-400">
+                                                        Java Edition
+                                                    </span>
+                                                </td>
+                                                <td class="py-2.5 px-3">
+                                                    <div class="grid gap-[2px] h-5 w-[170px]" style="grid-template-columns: repeat(30, minmax(0, 1fr));" id="servers-30d-bars"></div>
+                                                </td>
+                                                <td class="py-2.5 px-3">
+                                                    <span class="font-semibold text-success text-[14px]">100.00%</span>
+                                                </td>
+                                                <td class="py-2.5 px-3">
+                                                    <span class="font-semibold text-white text-[14px]">0</span>
+                                                </td>
+                                                <td class="py-2.5 pl-3 pr-6">
+                                                    <span class="text-[14px] text-muted-foreground">4 minutes ago</span>
+                                                </td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </section>
+
+                        <!-- ========================================================= -->
+                        <!-- 3. INCIDENTS TAB                                          -->
+                        <!-- ========================================================= -->
+                        <section id="view-incidents" class="view-section">
+                            <div class="mb-7">
+                                <h1 class="text-[30px] font-bold tracking-tight text-white leading-tight">Incidents</h1>
+                                <p class="text-[15px] text-muted-foreground mt-1.5">A combined list of all incidents across all of your servers.</p>
+                            </div>
+
+                            <div class="rounded-2xl bg-card border border-border px-6 py-7 flex flex-col items-center justify-center text-center">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-unplug size-5 text-muted-foreground mb-3"><path d="m19 5 3-3"></path><path d="m2 22 3-3"></path><path d="M6.3 20.3a2.4 2.4 0 0 0 3.4 0L12 18l-6-6-2.3 2.3a2.4 2.4 0 0 0 0 3.4Z"></path><path d="M7.5 13.5 10 11"></path><path d="M10.5 16.5 13 14"></path><path d="m12 6 6 6 2.3-2.3a2.4 2.4 0 0 0 0-3.4l-2.6-2.6a2.4 2.4 0 0 0-3.4 0Z"></path></svg>
+                                <h2 class="text-[15px] font-semibold text-white">No Incidents</h2>
+                                <p class="text-[13.5px] text-muted-foreground max-w-[380px] mt-1.5 leading-relaxed">
+                                    Incidents are opened when a server goes offline or turns slow by its alert settings, and resolved once it recovers.
+                                </p>
+                            </div>
+                        </section>
+
+                        <!-- ========================================================= -->
+                        <!-- 4. STATUS PAGES TAB                                       -->
+                        <!-- ========================================================= -->
+                        <section id="view-status-pages" class="view-section">
+                            <div class="mb-7">
+                                <h1 class="text-[30px] font-bold tracking-tight text-white leading-tight">Status Pages</h1>
+                                <p class="text-[15px] text-muted-foreground mt-1.5">A list of all your created status pages.</p>
+                            </div>
+
+                            <div class="rounded-2xl bg-card border border-border overflow-hidden">
+                                <div class="flex flex-wrap items-center justify-between gap-3 px-5 py-2.5">
+                                    <div class="relative flex-1 min-w-[260px] max-w-[440px]">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-search size-4 text-muted-foreground absolute left-3.5 top-1/2 -translate-y-1/2"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg>
+                                        <input type="text" placeholder="Search for status pages..." class="w-full h-9 rounded-full bg-[#141517] border border-[#242529] pl-9 pr-4 text-[13px] text-white placeholder:text-muted-foreground focus:outline-none focus:border-[#383a40]">
+                                    </div>
+
+                                    <button class="inline-flex items-center gap-1.5 h-9 rounded-full bg-[#a855f7] hover:bg-[#9333ea] px-4 text-[13px] font-semibold text-white transition-colors">
+                                        <span class="text-base leading-none font-bold">+</span>
+                                        <span>Create Status Page</span>
+                                    </button>
+                                </div>
+
+                                <div class="border-t border-border px-5 py-2.5 flex items-center justify-between gap-3">
+                                    <div class="flex items-center gap-3.5 min-w-0">
+                                        <div class="flex items-center justify-center size-9 rounded-lg bg-[#18191c] border border-[#25262a] text-muted-foreground shrink-0">
+                                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-file size-[18px]"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"></path><path d="M14 2v5a1 1 0 0 0 1 1h5"></path></svg>
+                                        </div>
+                                        <div class="min-w-0">
+                                            <p class="text-[14.5px] font-semibold text-white truncate leading-tight">Status</p>
+                                            <p class="font-mono text-xs text-muted-foreground truncate mt-0.5">s.mcstatus.io/status-6</p>
+                                        </div>
+                                    </div>
+
+                                    <div class="flex flex-col items-end gap-1.5 shrink-0">
+                                        <span class="inline-flex h-6 items-center gap-1.5 rounded-full border border-success/25 bg-success/10 px-3 text-xs font-semibold text-success">
+                                            <span class="rounded-full size-1.5 bg-success"></span>All servers online
+                                        </span>
+                                        <span class="text-xs text-muted-foreground">1 server</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </section>
+
+                        <!-- ========================================================= -->
+                        <!-- 5. EVENTS TAB                                             -->
+                        <!-- ========================================================= -->
+                        <section id="view-events" class="view-section">
+                            <div class="mb-7">
+                                <h1 class="text-[30px] font-bold tracking-tight text-white leading-tight">Events</h1>
+                                <p class="text-[15px] text-muted-foreground mt-1.5">A combined list of all events across all of your servers.</p>
+                            </div>
+
+                            <div class="rounded-2xl bg-card border border-border px-5 py-2.5 flex items-center justify-between gap-4">
+                                <div class="flex items-center gap-3 min-w-0">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-arrow-up size-4 text-success shrink-0"><path d="m5 12 7-7 7 7"></path><path d="M12 19V5"></path></svg>
+                                    <p class="text-[14px] text-muted-foreground truncate">
+                                        <span class="font-semibold text-white">Create Server</span> came back online
+                                    </p>
+                                </div>
+                                <span class="text-[13px] text-muted-foreground shrink-0">4 hours ago</span>
+                            </div>
+                        </section>
+
+                        <!-- ========================================================= -->
+                        <!-- 6. ACCOUNT PAGE                                           -->
+                        <!-- ========================================================= -->
+                        <section id="view-account" class="view-section">
+                            <div class="mb-7">
+                                <h1 class="text-[30px] font-bold tracking-tight text-white leading-tight">Account</h1>
+                                <p class="text-[15px] text-muted-foreground mt-1.5">Adjust the details of your account from here.</p>
+                            </div>
+
+                            <div class="flex flex-col gap-6">
+                                <div class="rounded-2xl bg-card border border-border overflow-hidden">
+                                    <div class="flex items-center gap-3.5 px-5 py-2 border-b border-border">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-user-round-pen size-5 text-muted-foreground shrink-0"><path d="M2 21a8 8 0 0 1 13.292-6"></path><circle cx="10" cy="8" r="5"></circle><path d="M19 16v6"></path><path d="M22 19h-6"></path></svg>
+                                        <div>
+                                            <h2 class="text-[15px] font-semibold text-white leading-tight">Profile</h2>
+                                            <p class="text-[13px] text-muted-foreground mt-0.5">Change basic details about your account.</p>
+                                        </div>
+                                    </div>
+
+                                    <div class="px-6 py-3 flex flex-col gap-4">
+                                        <div class="flex flex-col gap-2">
+                                            <label class="text-[13.5px] font-semibold text-white">Name</label>
+                                            <input type="text" value="Mafl" class="w-full h-9 rounded-full bg-[#1c1d20] border border-transparent px-4 text-[13.5px] text-white focus:outline-none focus:border-[#383a40]">
+                                        </div>
+
+                                        <div class="flex flex-col gap-2">
+                                            <label class="text-[13.5px] font-semibold text-white">Minecraft Username</label>
+                                            <input type="text" value="Chacominer" class="w-full h-9 rounded-full bg-[#1c1d20] border border-transparent px-4 text-[13.5px] text-white focus:outline-none focus:border-[#383a40]">
+                                            <p class="text-[13px] text-muted-foreground mt-0.5">Used to show your Minecraft head as your account profile picture.</p>
+                                        </div>
+
+                                        <div>
+                                            <button type="button" class="inline-flex items-center justify-center h-8 rounded-full bg-[#a855f7] hover:bg-[#9333ea] px-4 text-[13px] font-semibold text-white transition-colors">
+                                                Save changes
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="rounded-2xl bg-card border border-[#5c2323] overflow-hidden">
+                                    <div class="flex items-center gap-3.5 px-5 py-2 border-b border-[#3b1c1c]">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-user-round-x size-5 text-[#f87171] shrink-0"><path d="M2 21a8 8 0 0 1 11.873-7"></path><circle cx="10" cy="8" r="5"></circle><path d="m17 17 5 5"></path><path d="m22 17-5 5"></path></svg>
+                                        <div>
+                                            <h2 class="text-[15px] font-semibold text-[#f87171] leading-tight">Delete Account</h2>
+                                            <p class="text-[13px] text-muted-foreground mt-0.5">Permanently delete your account and all associated data.</p>
+                                        </div>
+                                    </div>
+
+                                    <div class="px-6 py-3 flex flex-col gap-4">
+                                        <div class="flex items-center gap-3 rounded-xl bg-[#2c1515] border border-[#4b1d1d] px-4 py-2.5 text-[13.5px] text-[#f87171]">
+                                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-circle-alert size-[18px] shrink-0"><circle cx="12" cy="12" r="10"></circle><line x1="12" x2="12" y1="8" y2="12"></line><line x1="12" x2="12.01" y1="16" y2="16"></line></svg>
+                                            <span>All of your servers, status pages and their history will be deleted. This action cannot be undone.</span>
+                                        </div>
+
+                                        <div class="flex flex-col gap-2">
+                                            <label class="text-[13.5px] font-semibold text-white">Email</label>
+                                            <input type="email" class="w-full h-9 rounded-full bg-[#1c1d20] border border-transparent px-4 text-[13.5px] text-white focus:outline-none focus:border-[#383a40]">
+                                        </div>
+
+                                        <div class="flex flex-col gap-2">
+                                            <label class="text-[13.5px] font-semibold text-white">Password</label>
+                                            <input type="password" class="w-full h-9 rounded-full bg-[#1c1d20] border border-transparent px-4 text-[13.5px] text-white focus:outline-none focus:border-[#383a40]">
+                                        </div>
+
+                                        <div>
+                                            <button type="button" class="inline-flex items-center justify-center h-8 rounded-full bg-[#3a1c1e] hover:bg-[#4c2225] border border-[#5c272a] px-4 text-[13px] font-semibold text-[#f87171] transition-colors">
+                                                Delete account
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </section>
+
+                        <!-- ========================================================= -->
+                        <!-- 7. SECURITY PAGE                                          -->
+                        <!-- ========================================================= -->
+                        <section id="view-security" class="view-section">
+                            <div class="mb-7">
+                                <h1 class="text-[30px] font-bold tracking-tight text-white leading-tight">Security</h1>
+                                <p class="text-[15px] text-muted-foreground mt-1.5">Improve the security of your account by using the forms below.</p>
+                            </div>
+
+                            <div class="flex flex-col gap-6">
+                                <div class="rounded-2xl bg-card border border-border overflow-hidden">
+                                    <div class="flex items-center gap-3.5 px-5 py-2 border-b border-border">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-user-lock size-5 text-muted-foreground shrink-0"><circle cx="10" cy="7" r="4"></circle><path d="M10.3 15H7a4 4 0 0 0-4 4v2"></path><path d="M15 15.5V14a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v1.5"></path><rect x="14" y="15.5" width="8" height="5" rx="1"></rect></svg>
+                                        <div>
+                                            <h2 class="text-[15px] font-semibold text-white leading-tight">Change Password</h2>
+                                            <p class="text-[13px] text-muted-foreground mt-0.5">Update the password used to login to your account.</p>
+                                        </div>
+                                    </div>
+
+                                    <div class="px-6 py-3 flex flex-col gap-4">
+                                        <div class="flex flex-col gap-2">
+                                            <label class="text-[13.5px] font-semibold text-white">Current password</label>
+                                            <input type="password" class="w-full h-9 rounded-full bg-[#1c1d20] border border-transparent px-4 text-[13.5px] text-white focus:outline-none focus:border-[#383a40]">
+                                        </div>
+
+                                        <div class="flex flex-col gap-2">
+                                            <label class="text-[13.5px] font-semibold text-white">New password</label>
+                                            <input type="password" class="w-full h-9 rounded-full bg-[#1c1d20] border border-transparent px-4 text-[13.5px] text-white focus:outline-none focus:border-[#383a40]">
+                                        </div>
+
+                                        <div class="flex flex-col gap-2">
+                                            <label class="text-[13.5px] font-semibold text-white">Confirm new password</label>
+                                            <input type="password" class="w-full h-9 rounded-full bg-[#1c1d20] border border-transparent px-4 text-[13.5px] text-white focus:outline-none focus:border-[#383a40]">
+                                        </div>
+
+                                        <div>
+                                            <button type="button" class="inline-flex items-center justify-center h-8 rounded-full bg-[#a855f7] hover:bg-[#9333ea] px-4 text-[13px] font-semibold text-white transition-colors">
+                                                Change password
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="rounded-2xl bg-card border border-border overflow-hidden">
+                                    <div class="flex items-center gap-3.5 px-5 py-2 border-b border-border">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-user-round-check size-5 text-muted-foreground shrink-0"><path d="M2 21a8 8 0 0 1 13.292-6"></path><circle cx="10" cy="8" r="5"></circle><path d="m16 19 2 2 4-4"></path></svg>
+                                        <div>
+                                            <h2 class="text-[15px] font-semibold text-white leading-tight">Two Factor Authentication</h2>
+                                            <p class="text-[13px] text-muted-foreground mt-0.5">Increase security on your account by using a secondary authenticator.</p>
+                                        </div>
+                                    </div>
+
+                                    <div class="px-6 py-3 flex flex-col gap-4">
+                                        <div class="flex items-start gap-3.5 rounded-2xl bg-[#141517] border border-[#242529] px-4 py-2.5">
+                                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-shield size-5 text-muted-foreground shrink-0 mt-0.5"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"></path></svg>
+                                            <div class="min-w-0">
+                                                <div class="flex items-center gap-2.5">
+                                                    <span class="text-[13.5px] font-semibold text-white">Authenticator app</span>
+                                                    <span class="inline-flex items-center rounded-md bg-[#232429] px-2 py-0.5 text-xs font-medium text-muted-foreground">Disabled</span>
+                                                </div>
+                                                <p class="text-[13px] text-muted-foreground mt-1 leading-relaxed">
+                                                    It is strongly encouraged that you enable it to prevent unauthorized logins. You will need a time-based one time password app, such as Google Authenticator.
+                                                </p>
+                                            </div>
+                                        </div>
+
+                                        <div>
+                                            <button type="button" class="inline-flex items-center gap-1.5 h-8 rounded-full bg-[#a855f7] hover:bg-[#9333ea] px-4 text-[13px] font-semibold text-white transition-colors">
+                                                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-check size-4"><path d="M20 6 9 17l-5-5"></path></svg>
+                                                <span>Enable</span>
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </section>
+
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <script>
+        lucide.createIcons();
+
+        const overviewBars = document.getElementById('overview-uptime-bars');
+        for (let i = 0; i < 24; i++) {
+            const isUp = i >= 19;
+            const span = document.createElement('span');
+            span.className = 'uptime-bar rounded-[3px] h-full';
+            span.style.backgroundColor = isUp ? '#22c55e' : '#242529';
+            overviewBars.appendChild(span);
+        }
+
+        const serversBars = document.getElementById('servers-30d-bars');
+        for (let i = 0; i < 30; i++) {
+            const isUp = i >= 25;
+            const span = document.createElement('span');
+            span.className = 'rounded-[2px] h-full';
+            span.style.backgroundColor = isUp ? '#22c55e' : '#242529';
+            serversBars.appendChild(span);
+        }
+
+        const navButtons = document.querySelectorAll('#sidebar-menu .nav-btn');
+        const indicator = document.getElementById('nav-indicator');
+        const breadcrumbContainer = document.getElementById('breadcrumb-container');
+        const filterPill = document.getElementById('filter-pill');
+        const filterBtns = document.querySelectorAll('.filter-btn');
+
+        function moveFilterPill(btn) {
+            if (!btn || !filterPill) return;
+            filterPill.style.width = `${btn.offsetWidth}px`;
+            filterPill.style.transform = `translateX(${btn.offsetLeft}px)`;
+        }
+
+        function positionNavIndicator(tabKey) {
+            let targetBtn = null;
+            navButtons.forEach((btn) => {
+                const isTarget = btn.dataset.tab === tabKey;
+                btn.setAttribute('data-active', isTarget ? 'true' : 'false');
+                if (isTarget) targetBtn = btn;
+            });
+
+            if (!targetBtn) {
+                indicator.style.opacity = '0';
+                return;
+            }
+
+            indicator.style.opacity = '1';
+            const y = targetBtn.offsetTop;
+            const h = targetBtn.offsetHeight;
+            indicator.style.height = `${h}px`;
+            indicator.style.transform = `translateY(${y}px)`;
+        }
+
+        const views = {
+            overview: document.getElementById('view-overview'),
+            servers: document.getElementById('view-servers'),
+            incidents: document.getElementById('view-incidents'),
+            'status-pages': document.getElementById('view-status-pages'),
+            events: document.getElementById('view-events'),
+            account: document.getElementById('view-account'),
+            security: document.getElementById('view-security'),
+        };
+
+        const tabLabels = {
+            overview: 'Overview',
+            servers: 'Servers',
+            incidents: 'Incidents',
+            'status-pages': 'Status Pages',
+            events: 'Events',
+            account: 'Account',
+            security: 'Security',
+        };
+
+        function setBreadcrumb(html) {
+            breadcrumbContainer.innerHTML = html;
+        }
+
+        function switchTab(tabKey) {
+            if (!views[tabKey]) return;
+            positionNavIndicator(tabKey);
+
+            if (tabKey === 'account') {
+                setBreadcrumb(`<span class="text-white">Account</span>`);
+            } else if (tabKey === 'security') {
+                setBreadcrumb(`
+                    <span class="text-muted-foreground">Account</span>
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-right size-4 text-muted-foreground"><path d="m9 18 6-6-6-6"></path></svg>
+                    <span class="text-white">Security</span>
+                `);
+            } else {
+                setBreadcrumb(`<span class="text-white">${tabLabels[tabKey]}</span>`);
+            }
+
+            Object.values(views).forEach(v => v.classList.remove('active'));
+            views[tabKey].classList.add('active');
+            document.querySelector('.main-scroll').scrollTop = 0;
+
+            if (tabKey === 'servers') {
+                requestAnimationFrame(() => {
+                    const activeFilter = document.querySelector('.filter-btn[data-active="true"]');
+                    if (activeFilter) moveFilterPill(activeFilter);
+                });
+            }
+        }
+
+        navButtons.forEach(btn => {
+            btn.addEventListener('click', () => {
+                closeDropdown();
+                switchTab(btn.dataset.tab);
+            });
+        });
+
+        document.querySelectorAll('[data-goto]').forEach(btn => {
+            btn.addEventListener('click', () => switchTab(btn.dataset.goto));
+        });
+
+        const accountTrigger = document.getElementById('account-menu-trigger');
+        const accountDropdown = document.getElementById('account-dropdown');
+
+        function openDropdown() {
+            accountDropdown.classList.remove('hidden');
+            accountTrigger.setAttribute('aria-expanded', 'true');
+        }
+
+        function closeDropdown() {
+            accountDropdown.classList.add('hidden');
+            accountTrigger.setAttribute('aria-expanded', 'false');
+        }
+
+        accountTrigger.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (accountDropdown.classList.contains('hidden')) {
+                openDropdown();
+            } else {
+                closeDropdown();
+            }
+        });
+
+        document.querySelectorAll('[data-account-nav]').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const target = btn.dataset.accountNav;
+                closeDropdown();
+                if (target === 'account' || target === 'security') {
+                    switchTab(target);
+                } else if (target === 'billing') {
+                    switchTab('account');
+                }
+            });
+        });
+
+        document.getElementById('logout-btn').addEventListener('click', (e) => {
+            e.stopPropagation();
+            closeDropdown();
+            switchTab('overview');
+        });
+
+        document.addEventListener('click', (e) => {
+            if (!accountDropdown.classList.contains('hidden') &&
+                !accountDropdown.contains(e.target) &&
+                !accountTrigger.contains(e.target)) {
+                closeDropdown();
+            }
+        });
+
+        filterBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                filterBtns.forEach(b => b.setAttribute('data-active', 'false'));
+                btn.setAttribute('data-active', 'true');
+                moveFilterPill(btn);
+            });
+        });
+
+        const sidebarToggle = document.getElementById('sidebar-toggle');
+        sidebarToggle.addEventListener('click', () => {
+            document.body.classList.toggle('sidebar-collapsed');
+            closeDropdown();
+
+            setTimeout(() => {
+                if (views.servers.classList.contains('active')) {
+                    const activeFilter = document.querySelector('.filter-btn[data-active="true"]');
+                    if (activeFilter) moveFilterPill(activeFilter);
+                }
+            }, 250);
+        });
+
+        window.addEventListener('resize', () => {
+            const activeFilter = document.querySelector('.filter-btn[data-active="true"]');
+            if (activeFilter && views.servers.classList.contains('active')) {
+                moveFilterPill(activeFilter);
+            }
+        });
+
+        if (document.fonts && document.fonts.ready) {
+            document.fonts.ready.then(() => {
+                const activeFilter = document.querySelector('.filter-btn[data-active="true"]');
+                if (activeFilter && views.servers.classList.contains('active')) {
+                    moveFilterPill(activeFilter);
+                }
+            });
+        }
+    </script>
+</body>
+</html>
